@@ -1,0 +1,388 @@
+#!/usr/bin/env node
+
+import {
+  McpServer,
+  ResourceTemplate,
+  type RegisteredResource,
+  type RegisteredResourceTemplate,
+  type RegisteredTool,
+} from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+import {
+  scanTodos,
+  getCachedResult,
+  getTodoContext,
+  getTodosForFile,
+  groupTodosByTopic,
+  clearCache,
+} from "./scanner.js";
+import { ScanOptions } from "./types.js";
+import { validateDirectory } from "./utils.js";
+
+const server = new McpServer({
+  name: "code-todo",
+  version: "1.0.0",
+  description: "MCP server for scanning and exposing TODO comments in codebases",
+});
+
+let configuredRoot: string | null = null;
+
+function getWorkspaceRoot(): string | null {
+  // Priority order for workspace detection:
+  // 1. Explicitly configured root via set_workspace tool
+  if (configuredRoot) {
+    return configuredRoot;
+  }
+  
+  // 2. VS Code workspace folder (set by VS Code when launching MCP servers)
+  if (process.env.VSCODE_CWD) {
+    return process.env.VSCODE_CWD;
+  }
+  
+  // 3. Common IDE environment variables
+  if (process.env.WORKSPACE_FOLDER) {
+    return process.env.WORKSPACE_FOLDER;
+  }
+  
+  if (process.env.PROJECT_ROOT) {
+    return process.env.PROJECT_ROOT;
+  }
+  
+  // 4. Current working directory as fallback
+  const cwd = process.cwd();
+  // Only use cwd if it looks like a project directory (not home or root)
+  if (cwd !== '/' && cwd !== process.env.HOME) {
+    return cwd;
+  }
+  
+  return null;
+}
+
+const setWorkspaceTool = server.registerTool(
+  "set_workspace",
+  {
+    description:
+      "Set the workspace root directory for scanning TODOs. Call this first if the default workspace detection doesn't work.",
+    inputSchema: {
+      root: z.string().describe("Absolute path to the workspace root directory"),
+    },
+  },
+  async ({ root }) => {
+    const validation = await validateDirectory(root);
+    if (!validation.valid) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ error: validation.error }),
+          },
+        ],
+        isError: true,
+      };
+    }
+    
+    configuredRoot = root;
+    clearCache();
+    
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({ success: true, workspace: root }),
+        },
+      ],
+    };
+  }
+);
+
+const getWorkspaceTool = server.registerTool(
+  "get_workspace",
+  {
+    description:
+      "Get the current workspace root directory that will be used for scanning.",
+  },
+  async () => {
+    const root = getWorkspaceRoot();
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({
+            workspace: root,
+            source: configuredRoot ? "configured" : root ? "detected" : "none",
+            hint: root ? undefined : "Use set_workspace tool to configure the workspace root",
+          }),
+        },
+      ],
+    };
+  }
+);
+
+const todoListResource: RegisteredResource = server.registerResource(
+  "todo-list",
+  "todo://list",
+  {},
+  async (uri) => {
+    const root = getWorkspaceRoot();
+    if (!root) {
+      return {
+        contents: [
+          {
+            uri: uri.href,
+            mimeType: "application/json",
+            text: JSON.stringify({ 
+              error: "No workspace configured. Use set_workspace tool to set the root directory." 
+            }),
+          },
+        ],
+      };
+    }
+    
+    let result = getCachedResult();
+    if (!result) {
+      try {
+        result = await scanTodos({ root });
+      } catch (error) {
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: "application/json",
+              text: JSON.stringify({ error: String(error) }),
+            },
+          ],
+        };
+      }
+    }
+
+    return {
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: "application/json",
+          text: JSON.stringify(result, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+const todoFileResourceTemplate = new ResourceTemplate("todo://file/{path}", {
+  list: undefined,
+});
+
+const todoFileResource: RegisteredResourceTemplate = server.registerResource(
+  "todo-file",
+  todoFileResourceTemplate,
+  {},
+  async (uri, variables) => {
+    const pathVar = Array.isArray(variables.path) ? variables.path[0] : variables.path;
+    const filePath = decodeURIComponent(pathVar);
+    
+    const root = getWorkspaceRoot();
+    if (!root) {
+      return {
+        contents: [
+          {
+            uri: uri.href,
+            mimeType: "application/json",
+            text: JSON.stringify({ 
+              error: "No workspace configured. Use set_workspace tool to set the root directory." 
+            }),
+          },
+        ],
+      };
+    }
+
+    let result = getCachedResult();
+    if (!result) {
+      try {
+        result = await scanTodos({ root });
+      } catch (error) {
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: "application/json",
+              text: JSON.stringify({ error: String(error) }),
+            },
+          ],
+        };
+      }
+    }
+
+    const todos = getTodosForFile(filePath);
+
+    return {
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: "application/json",
+          text: JSON.stringify({ todos, filePath }, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+const scanTodosTool: RegisteredTool = server.registerTool(
+  "scan_todos",
+  {
+    description:
+      "Scan the codebase for TODO comments. Returns all found TODOs with their locations and metadata.",
+    inputSchema: {
+      root: z.string().optional().describe("Root directory to scan (defaults to workspace root)"),
+      include: z
+        .array(z.string())
+        .optional()
+        .describe("Glob patterns for files to include (e.g., ['*.ts', '*.js'])"),
+      exclude: z.array(z.string()).optional().describe("Glob patterns for files to exclude (e.g., ['test/**'])"),
+    },
+  },
+  async ({ root, include, exclude }) => {
+    const effectiveRoot = root || getWorkspaceRoot();
+    
+    if (!effectiveRoot) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ 
+              error: "No workspace root specified or detected. Please either:\n" +
+                     "1. Provide the 'root' parameter with the directory path, or\n" +
+                     "2. Use the 'set_workspace' tool to configure the workspace first."
+            }),
+          },
+        ],
+        isError: true,
+      };
+    }
+    
+    const options: ScanOptions = {
+      root: effectiveRoot,
+      include: include || [],
+      exclude: exclude || [],
+    };
+
+    clearCache();
+    
+    try {
+      const result = await scanTodos(options);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    } catch (error) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ error: String(error) }),
+          },
+        ],
+        isError: true,
+      };
+    }
+  }
+);
+
+const explainTodoTool: RegisteredTool = server.registerTool(
+   "explain_todo",
+   {
+     description:
+       "Get more context for a specific TODO item, including surrounding code lines.",
+     inputSchema: {
+       id: z.string().describe("The unique ID of the TODO item"),
+       contextLines: z
+         .number()
+         .optional()
+         .default(5)
+         .describe("Number of context lines to include above and below (default: 5)"),
+     },
+   },
+   async ({ id, contextLines }) => {
+     const result = getCachedResult();
+     if (!result) {
+       return {
+         content: [
+           {
+             type: "text",
+             text: JSON.stringify({ error: "No TODOs scanned yet. Please run scan_todos first." }),
+           },
+         ],
+         isError: true,
+       };
+     }
+
+     const context = getTodoContext(id, contextLines);
+     if (!context) {
+       return {
+         content: [
+           {
+             type: "text",
+             text: JSON.stringify({ error: `TODO with id '${id}' not found.` }),
+           },
+         ],
+         isError: true,
+       };
+     }
+
+     return {
+       content: [
+         {
+           type: "text",
+           text: JSON.stringify(context, null, 2),
+         },
+       ],
+     };
+   }
+);
+
+const groupTodosByTopicTool: RegisteredTool = server.registerTool(
+   "group_todos_by_topic",
+   {
+     description:
+       "Group TODOs by various criteria including file paths, priority, and ownership.",
+   },
+   async () => {
+     const result = getCachedResult();
+     if (!result) {
+       return {
+         content: [
+           {
+             type: "text",
+             text: JSON.stringify({ error: "No TODOs scanned yet. Please run scan_todos first." }),
+           },
+         ],
+         isError: true,
+       };
+     }
+
+     const groups = groupTodosByTopic();
+
+     return {
+       content: [
+         {
+           type: "text",
+           text: JSON.stringify(groups, null, 2),
+         },
+       ],
+     };
+   }
+ );
+
+async function main() {
+  const transport = new StdioServerTransport();
+  await server.connect(transport);
+  console.error("MCP TODO Scanner server running on stdio");
+}
+
+main().catch((error) => {
+  console.error("Fatal error:", error);
+  process.exit(1);
+});

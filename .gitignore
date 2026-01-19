@@ -1,0 +1,28 @@
+# Node
+**/node_modules
+/node_modules
+.pnpm-debug.log
+*.log
+
+# TypeScript
+**/dist
+**/build
+**/*.tsbuildinfo
+
+# pnpm
+.pnpm-store
+
+# Env files
+.env
+.env.*.local
+apps/**/.env*
+
+# OS / IDE
+.DS_Store
+.idea
+*.swp
+
+
+# Misc
+coverage/
+*.local
