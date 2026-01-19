@@ -1,7 +1,7 @@
 {
   "name": "mcp-code-todo",
   "version": "1.0.0",
-  "description": "",
+  "description": "MCP Server tool to scan code for TODOs in codebases.",
   "main": "index.js",
   "type": "module",
   "bin": {
@@ -15,8 +15,20 @@
   "files": [
     "build"
   ],
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "mcp",
+    "code",
+    "todo"
+  ],
+  "author": "Ash Hitchcock",
+   "repository": {
+        "type": "git",
+        "url": "git+https://github.com/ashhitch/mcp-code-todo.git"
+    },
+    "bugs": {
+        "url": "https://github.com/ashhitch/mcp-code-todo/issues"
+    },
+    "homepage": "https://github.com/ashhitch/mcp-code-todo#readme",
   "license": "ISC",
   "packageManager": "pnpm@10.14.0",
   "dependencies": {
