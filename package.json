@@ -5,7 +5,7 @@
   "main": "index.js",
   "type": "module",
   "bin": {
-    "code-todo": "./build/index.js"
+    "code-todo": "build/index.js"
   },
   "scripts": {
     "build": "tsc && chmod 755 build/index.js",
@@ -42,5 +42,8 @@
     "lefthook": "^2.0.15",
     "typescript": "^5.9.3",
     "vitest": "^4.0.17"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
