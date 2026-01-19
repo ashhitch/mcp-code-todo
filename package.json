@@ -10,7 +10,8 @@
   "scripts": {
     "build": "tsc && chmod 755 build/index.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "pre-commit": "lefthook run pre-commit"
   },
   "files": [
     "build"
@@ -38,6 +39,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.3.11",
     "@types/node": "^25.0.9",
+    "lefthook": "^2.0.15",
     "typescript": "^5.9.3",
     "vitest": "^4.0.17"
   }
