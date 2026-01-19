@@ -21,14 +21,14 @@
     "todo"
   ],
   "author": "Ash Hitchcock",
-   "repository": {
-        "type": "git",
-        "url": "git+https://github.com/ashhitch/mcp-code-todo.git"
-    },
-    "bugs": {
-        "url": "https://github.com/ashhitch/mcp-code-todo/issues"
-    },
-    "homepage": "https://github.com/ashhitch/mcp-code-todo#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ashhitch/mcp-code-todo.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ashhitch/mcp-code-todo/issues"
+  },
+  "homepage": "https://github.com/ashhitch/mcp-code-todo#readme",
   "license": "ISC",
   "packageManager": "pnpm@10.14.0",
   "dependencies": {
@@ -36,6 +36,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.3.11",
     "@types/node": "^25.0.9",
     "typescript": "^5.9.3",
     "vitest": "^4.0.17"
