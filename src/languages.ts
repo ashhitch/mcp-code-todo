@@ -92,10 +92,10 @@ export const extensionToLanguage: Record<string, string> = {
 };
 
 export const filenameToLanguage: Record<string, string> = {
-  'Makefile': 'makefile',
-  'makefile': 'makefile',
-  'GNUmakefile': 'makefile',
-  'Dockerfile': 'dockerfile',
+  Makefile: 'makefile',
+  makefile: 'makefile',
+  GNUmakefile: 'makefile',
+  Dockerfile: 'dockerfile',
   '.bashrc': 'bash',
   '.bash_profile': 'bash',
   '.zshrc': 'zsh',
@@ -104,11 +104,11 @@ export const filenameToLanguage: Record<string, string> = {
 
 export function getLanguageFromPath(filePath: string): string | null {
   const basename = path.basename(filePath);
-  
+
   if (filenameToLanguage[basename]) {
     return filenameToLanguage[basename];
   }
-  
+
   const ext = path.extname(filePath).toLowerCase();
   return extensionToLanguage[ext] || null;
 }

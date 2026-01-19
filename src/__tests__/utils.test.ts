@@ -1,15 +1,15 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { 
-  isBinaryFile, 
-  shouldExclude, 
-  matchesIncludePattern, 
-  walkDirectory,
-  validateDirectory,
-  readFileContent,
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
   generateId,
-  getContextLines
+  getContextLines,
+  isBinaryFile,
+  matchesIncludePattern,
+  readFileContent,
+  shouldExclude,
+  validateDirectory,
+  walkDirectory,
 } from '../utils.js';
 
 const TEST_DIR = path.join(process.cwd(), 'test-fixtures');
@@ -90,7 +90,7 @@ describe('utils', () => {
     it('should return invalid for file path', async () => {
       const filePath = path.join(TEST_DIR, 'test.txt');
       await fs.writeFile(filePath, 'test');
-      
+
       const result = await validateDirectory(filePath);
       expect(result.valid).toBe(false);
       expect(result.error).toContain('not a directory');
@@ -102,10 +102,13 @@ describe('utils', () => {
       await fs.mkdir(TEST_DIR, { recursive: true });
       await fs.mkdir(path.join(TEST_DIR, 'src'), { recursive: true });
       await fs.mkdir(path.join(TEST_DIR, 'node_modules'), { recursive: true });
-      
+
       await fs.writeFile(path.join(TEST_DIR, 'index.ts'), '// TODO: test');
       await fs.writeFile(path.join(TEST_DIR, 'src', 'utils.ts'), '// code');
-      await fs.writeFile(path.join(TEST_DIR, 'node_modules', 'pkg.js'), '// pkg');
+      await fs.writeFile(
+        path.join(TEST_DIR, 'node_modules', 'pkg.js'),
+        '// pkg',
+      );
     });
 
     afterEach(async () => {
@@ -115,17 +118,17 @@ describe('utils', () => {
     it('should find files in directory', async () => {
       const files = await walkDirectory(TEST_DIR, [], []);
       expect(files.length).toBeGreaterThan(0);
-      expect(files.some(f => f.endsWith('index.ts'))).toBe(true);
+      expect(files.some((f) => f.endsWith('index.ts'))).toBe(true);
     });
 
     it('should exclude node_modules by default', async () => {
       const files = await walkDirectory(TEST_DIR, [], []);
-      expect(files.some(f => f.includes('node_modules'))).toBe(false);
+      expect(files.some((f) => f.includes('node_modules'))).toBe(false);
     });
 
     it('should filter by include patterns', async () => {
       const files = await walkDirectory(TEST_DIR, ['*.ts'], []);
-      expect(files.every(f => f.endsWith('.ts'))).toBe(true);
+      expect(files.every((f) => f.endsWith('.ts'))).toBe(true);
     });
   });
 
@@ -153,7 +156,7 @@ describe('utils', () => {
       'line 1',
       'line 2',
       'line 3',
-      'line 4', 
+      'line 4',
       'line 5',
       'line 6',
       'line 7',
@@ -196,7 +199,7 @@ describe('utils', () => {
     it('should read file content', async () => {
       const filePath = path.join(TEST_DIR, 'test.txt');
       await fs.writeFile(filePath, 'hello world');
-      
+
       const content = await readFileContent(filePath);
       expect(content).toBe('hello world');
     });

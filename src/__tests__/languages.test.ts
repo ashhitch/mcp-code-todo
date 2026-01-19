@@ -1,9 +1,9 @@
-import { describe, it, expect } from 'vitest';
-import { 
-  getLanguageFromPath, 
+import { describe, expect, it } from 'vitest';
+import {
+  extensionToLanguage,
   getCommentSyntax,
+  getLanguageFromPath,
   languageRegistry,
-  extensionToLanguage
 } from '../languages.js';
 
 describe('languages', () => {
@@ -81,10 +81,20 @@ describe('languages', () => {
   describe('languageRegistry', () => {
     it('should have all expected languages', () => {
       const expectedLanguages = [
-        'javascript', 'typescript', 'python', 'go', 'rust',
-        'java', 'kotlin', 'c', 'cpp', 'csharp', 'swift', 'php'
+        'javascript',
+        'typescript',
+        'python',
+        'go',
+        'rust',
+        'java',
+        'kotlin',
+        'c',
+        'cpp',
+        'csharp',
+        'swift',
+        'php',
       ];
-      
+
       for (const lang of expectedLanguages) {
         expect(languageRegistry[lang]).toBeDefined();
       }

@@ -1,16 +1,19 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { 
-  scanTodos, 
-  getCachedResult, 
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
   clearCache,
+  getCachedResult,
   getTodoContext,
   getTodosForFile,
-  groupTodosByTopic
+  groupTodosByTopic,
+  scanTodos,
 } from '../scanner.js';
 
-const TEST_DIR = path.join(process.cwd(), `test-fixtures-scanner-${process.pid}`);
+const TEST_DIR = path.join(
+  process.cwd(),
+  `test-fixtures-scanner-${process.pid}`,
+);
 
 describe('scanner', () => {
   beforeEach(async () => {
@@ -30,11 +33,11 @@ describe('scanner', () => {
         `// TODO: Fix this bug
 const x = 1;
 // TODO: Add tests
-`
+`,
       );
 
       const result = await scanTodos({ root: TEST_DIR });
-      
+
       expect(result.todos).toHaveLength(2);
       expect(result.todos[0].text).toBe('Fix this bug');
       expect(result.todos[1].text).toBe('Add tests');
@@ -47,11 +50,11 @@ const x = 1;
 line 2
 // TODO: On line 3
 line 4
-`
+`,
       );
 
       const result = await scanTodos({ root: TEST_DIR });
-      
+
       expect(result.todos[0].line).toBe(3);
     });
 
@@ -60,11 +63,11 @@ line 4
         path.join(TEST_DIR, 'test.ts'),
         `// TODO(john): Assigned task
 // TODO[@jane]: Another task
-`
+`,
       );
 
       const result = await scanTodos({ root: TEST_DIR });
-      
+
       expect(result.todos[0].meta?.owner).toBe('john');
       expect(result.todos[1].meta?.owner).toBe('jane');
     });
@@ -74,29 +77,30 @@ line 4
         path.join(TEST_DIR, 'test.ts'),
         `// TODO[priority=high]: Urgent task
 // TODO[priority=low]: Minor task
-`
+`,
       );
 
       const result = await scanTodos({ root: TEST_DIR });
-      
+
       expect(result.todos[0].meta?.priority).toBe('high');
       expect(result.todos[1].meta?.priority).toBe('low');
     });
 
     it('should throw error for non-existent directory', async () => {
-      await expect(scanTodos({ root: '/non/existent/path' }))
-        .rejects.toThrow('does not exist');
+      await expect(scanTodos({ root: '/non/existent/path' })).rejects.toThrow(
+        'does not exist',
+      );
     });
 
     it('should respect include patterns', async () => {
       await fs.writeFile(path.join(TEST_DIR, 'test.ts'), '// TODO: TS file');
       await fs.writeFile(path.join(TEST_DIR, 'test.js'), '// TODO: JS file');
 
-      const result = await scanTodos({ 
-        root: TEST_DIR, 
-        include: ['*.ts'] 
+      const result = await scanTodos({
+        root: TEST_DIR,
+        include: ['*.ts'],
       });
-      
+
       expect(result.todos).toHaveLength(1);
       expect(result.todos[0].text).toBe('TS file');
     });
@@ -106,7 +110,7 @@ line 4
       await fs.writeFile(path.join(TEST_DIR, 'b.ts'), '// code');
 
       const result = await scanTodos({ root: TEST_DIR });
-      
+
       expect(result.meta.fileCount).toBe(2);
       expect(result.meta.scannedAt).toBeDefined();
     });
@@ -119,10 +123,10 @@ line 4
 
     it('should return cached result after scanning', async () => {
       await fs.writeFile(path.join(TEST_DIR, 'test.ts'), '// TODO: test');
-      
+
       await scanTodos({ root: TEST_DIR });
       const cached = getCachedResult();
-      
+
       expect(cached).not.toBeNull();
       expect(cached?.todos).toHaveLength(1);
     });
@@ -131,10 +135,10 @@ line 4
   describe('clearCache', () => {
     it('should clear the cached result', async () => {
       await fs.writeFile(path.join(TEST_DIR, 'test.ts'), '// TODO: test');
-      
+
       await scanTodos({ root: TEST_DIR });
       expect(getCachedResult()).not.toBeNull();
-      
+
       clearCache();
       expect(getCachedResult()).toBeNull();
     });
@@ -153,15 +157,15 @@ line 2
 // TODO: test task
 line 4
 line 5
-`
+`,
       );
 
       await scanTodos({ root: TEST_DIR });
       const cached = getCachedResult();
       const todoId = cached?.todos[0].id;
-      
+
       const context = getTodoContext(todoId!, 2);
-      
+
       expect(context).not.toBeNull();
       expect(context?.context).toContain('TODO: test task');
       expect(context?.todo.text).toBe('test task');
@@ -176,22 +180,22 @@ line 5
       await fs.writeFile(fileB, '// TODO: in file B');
 
       const result = await scanTodos({ root: TEST_DIR });
-      
+
       // Verify both TODOs were found
       expect(result.todos).toHaveLength(2);
-      
+
       const todosA = getTodosForFile(fileA);
-      
+
       expect(todosA).toHaveLength(1);
       expect(todosA[0].text).toBe('in file A');
     });
 
     it('should return empty array for file with no TODOs', async () => {
       await fs.writeFile(path.join(TEST_DIR, 'test.ts'), '// no todos here');
-      
+
       await scanTodos({ root: TEST_DIR });
       const todos = getTodosForFile(path.join(TEST_DIR, 'test.ts'));
-      
+
       expect(todos).toHaveLength(0);
     });
   });
@@ -202,16 +206,16 @@ line 5
         path.join(TEST_DIR, 'ownership.ts'),
         `// TODO(owner): Assigned
 // TODO: Unassigned
-`
+`,
       );
 
       const result = await scanTodos({ root: TEST_DIR });
-      
+
       // Verify TODOs were found before grouping
       expect(result.todos).toHaveLength(2);
-      
+
       const groups = groupTodosByTopic();
-      
+
       expect(groups['with-owner']).toHaveLength(1);
       expect(groups['unassigned']).toHaveLength(1);
     });
@@ -222,16 +226,16 @@ line 5
         `// TODO[priority=high]: High priority
 // TODO[priority=low]: Low priority
 // TODO: No priority
-`
+`,
       );
 
       const result = await scanTodos({ root: TEST_DIR });
-      
+
       // Verify TODOs were found
       expect(result.todos).toHaveLength(3);
-      
+
       const groups = groupTodosByTopic();
-      
+
       expect(groups['by-priority']).toHaveLength(2);
       expect(groups['by-priority'][0].meta?.priority).toBe('high');
     });
