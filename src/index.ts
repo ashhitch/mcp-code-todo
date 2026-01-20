@@ -52,12 +52,30 @@ function getWorkspaceRoot(): string | null {
 
   // 4. Current working directory as fallback
   const cwd = process.cwd();
-  // Only use cwd if it looks like a project directory (not home or root)
-  if (cwd !== '/' && cwd !== process.env.HOME) {
-    return cwd;
+  const home = process.env.HOME;
+
+  // Normalize paths for comparison (remove trailing slashes)
+  const normalizedCwd = cwd.replace(/\/+$/, '');
+  const normalizedHome = home?.replace(/\/+$/, '');
+
+  // Reject root directory
+  if (normalizedCwd === '' || normalizedCwd === '/') {
+    return null;
   }
 
-  return null;
+  // Reject home directory (only if HOME is defined)
+  if (normalizedHome && normalizedCwd === normalizedHome) {
+    return null;
+  }
+
+  // Reject paths that are direct children of root (e.g., /Users, /home, /var)
+  // These are unlikely to be project directories
+  const pathParts = normalizedCwd.split('/').filter(Boolean);
+  if (pathParts.length <= 1) {
+    return null;
+  }
+
+  return cwd;
 }
 
 const setWorkspaceTool = server.registerTool(
