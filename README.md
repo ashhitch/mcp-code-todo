@@ -11,19 +11,6 @@ A Model Context Protocol (MCP) server that scans codebases for TODO comments and
 - **Caching**: In-memory caching for performance
 - **Read-only**: Safe filesystem access with security boundaries
 
-## Installation
-
-```bash
-# Clone the repository
-git clone <repository-url>
-cd mcp-code-todo
-
-# Install dependencies
-pnpm install
-
-# Build the server
-pnpm run build
-```
 
 ## Usage
 
@@ -35,19 +22,15 @@ Add to your MCP client configuration:
 {
   "mcpServers": {
     "code-todo": {
-      "command": "node",
-      "args": ["/path/to/mcp-code-todo/build/index.js"]
+      "args": [
+        "-y",
+        "mcp-code-todo@latest"
+      ],
+      "command": "npx"
     }
-  }
 }
 ```
 
-### Command Line
-
-```bash
-# Run the server
-node ./build/index.js
-```
 
 ## MCP Resources
 
