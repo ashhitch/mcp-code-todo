@@ -31,6 +31,28 @@ Add to your MCP client configuration:
 }
 ```
 
+### With Explicit Workspace Root
+
+You can optionally specify the workspace root directory via the `--workspace-root` argument:
+
+```json
+{
+  "mcpServers": {
+    "code-todo": {
+      "args": [
+        "-y",
+        "mcp-code-todo@latest",
+        "--workspace-root",
+        "/path/to/your/project"
+      ],
+      "command": "npx"
+    }
+  }
+}
+```
+
+This is useful when the workspace cannot be auto-detected from environment variables.
+
 
 ## MCP Resources
 

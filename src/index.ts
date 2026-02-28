@@ -29,6 +29,32 @@ const server = new McpServer({
 
 let configuredRoot: string | null = null;
 
+function parseCliArgs(): { workspaceRoot?: string } {
+  const args = process.argv.slice(2);
+  const result: { workspaceRoot?: string } = {};
+
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--workspace-root' && i + 1 < args.length) {
+      result.workspaceRoot = args[i + 1];
+      i++; // Skip next arg since we consumed it
+    }
+  }
+
+  return result;
+}
+
+async function initializeWorkspaceFromArgs(): Promise<void> {
+  const args = parseCliArgs();
+  if (args.workspaceRoot) {
+    const validation = await validateDirectory(args.workspaceRoot);
+    if (validation.valid) {
+      configuredRoot = args.workspaceRoot;
+    } else {
+      console.error(`Warning: Invalid --workspace-root: ${validation.error}`);
+    }
+  }
+}
+
 function getWorkspaceRoot(): string | null {
   // Priority order for workspace detection:
   // 1. Explicitly configured root via set_workspace tool
@@ -419,6 +445,7 @@ const groupTodosByTopicTool: RegisteredTool = server.registerTool(
 );
 
 async function main() {
+  await initializeWorkspaceFromArgs();
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error('MCP TODO Scanner server running on stdio');
