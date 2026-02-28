@@ -9,6 +9,7 @@ import {
 } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import { parseCliArgs } from './cli.js';
 import {
   clearCache,
   getCachedResult,
@@ -22,29 +23,15 @@ import { validateDirectory } from './utils.js';
 
 const server = new McpServer({
   name: 'code-todo',
-  version: '1.0.0',
+  version: '1.1.0',
   description:
     'MCP server for scanning and exposing TODO comments in codebases',
 });
 
 let configuredRoot: string | null = null;
 
-function parseCliArgs(): { workspaceRoot?: string } {
-  const args = process.argv.slice(2);
-  const result: { workspaceRoot?: string } = {};
-
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--workspace-root' && i + 1 < args.length) {
-      result.workspaceRoot = args[i + 1];
-      i++; // Skip next arg since we consumed it
-    }
-  }
-
-  return result;
-}
-
 async function initializeWorkspaceFromArgs(): Promise<void> {
-  const args = parseCliArgs();
+  const args = parseCliArgs(process.argv.slice(2));
   if (args.workspaceRoot) {
     const validation = await validateDirectory(args.workspaceRoot);
     if (validation.valid) {

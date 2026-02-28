@@ -28,6 +28,7 @@ Add to your MCP client configuration:
       ],
       "command": "npx"
     }
+  }
 }
 ```
 
