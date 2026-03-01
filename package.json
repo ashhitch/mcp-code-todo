@@ -1,6 +1,6 @@
 {
   "name": "mcp-code-todo",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "MCP Server tool to scan code for TODOs in codebases.",
   "main": "index.js",
   "type": "module",

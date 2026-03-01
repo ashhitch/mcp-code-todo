@@ -9,6 +9,7 @@ import {
 } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import { parseCliArgs } from './cli.js';
 import {
   clearCache,
   getCachedResult,
@@ -22,12 +23,24 @@ import { validateDirectory } from './utils.js';
 
 const server = new McpServer({
   name: 'code-todo',
-  version: '1.0.0',
+  version: '1.1.0',
   description:
     'MCP server for scanning and exposing TODO comments in codebases',
 });
 
 let configuredRoot: string | null = null;
+
+async function initializeWorkspaceFromArgs(): Promise<void> {
+  const args = parseCliArgs(process.argv.slice(2));
+  if (args.workspaceRoot) {
+    const validation = await validateDirectory(args.workspaceRoot);
+    if (validation.valid) {
+      configuredRoot = args.workspaceRoot;
+    } else {
+      console.error(`Warning: Invalid --workspace-root: ${validation.error}`);
+    }
+  }
+}
 
 function getWorkspaceRoot(): string | null {
   // Priority order for workspace detection:
@@ -419,6 +432,7 @@ const groupTodosByTopicTool: RegisteredTool = server.registerTool(
 );
 
 async function main() {
+  await initializeWorkspaceFromArgs();
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error('MCP TODO Scanner server running on stdio');
