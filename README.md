@@ -136,6 +136,35 @@ Group TODOs by various criteria.
 }
 ```
 
+## MCP Prompts
+
+### `find_todos_in_app`
+A guided workflow to discover and investigate TODOs in the current app.
+
+**Parameters:**
+- `focus` (string, optional): Area to focus on, such as `auth`, `payments`, `frontend`, or `src/components`
+- `include` (string[], optional): Glob patterns to narrow the scan
+- `exclude` (string[], optional): Glob patterns to skip generated or irrelevant paths
+
+**Workflow:**
+1. Confirms workspace with `get_workspace` (sets it with `set_workspace` if needed)
+2. Runs `scan_todos` across the codebase
+3. Applies any provided `focus`, `include`, or `exclude` filters
+4. Summarizes results by count, key files, owners, and priorities
+5. Highlights the most important or risky TODOs first
+6. Uses `explain_todo` for deeper inspection when needed
+7. Optionally calls `group_todos_by_topic` to cluster by file, priority, or ownership
+8. Recommends the next TODOs to tackle and why
+
+**Example usage:**
+```json
+{
+  "focus": "auth",
+  "include": ["src/**/*.ts"],
+  "exclude": ["test/**", "generated/**"]
+}
+```
+
 ## TODO Syntax
 
 ### Basic TODOs

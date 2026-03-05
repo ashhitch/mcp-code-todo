@@ -23,7 +23,7 @@ import { validateDirectory } from './utils.js';
 
 const server = new McpServer({
   name: 'code-todo',
-  version: '1.1.0',
+  version: '1.2.0',
   description:
     'MCP server for scanning and exposing TODO comments in codebases',
 });
@@ -425,6 +425,68 @@ const groupTodosByTopicTool: RegisteredTool = server.registerTool(
         {
           type: 'text',
           text: JSON.stringify(groups, null, 2),
+        },
+      ],
+    };
+  },
+);
+
+const findTodosPrompt = server.registerPrompt(
+  'find_todos_in_app',
+  {
+    title: 'Find TODOs In App',
+    description:
+      'Guide the client through discovering TODOs in the current app and investigating the most relevant ones.',
+    argsSchema: {
+      focus: z
+        .string()
+        .optional()
+        .describe(
+          'Optional area to focus on, such as auth, payments, frontend, or src/components',
+        ),
+      include: z
+        .array(z.string())
+        .optional()
+        .describe('Optional include globs to narrow the scan'),
+      exclude: z
+        .array(z.string())
+        .optional()
+        .describe(
+          'Optional exclude globs to skip generated or irrelevant paths',
+        ),
+    },
+  },
+  async ({ focus, include, exclude }) => {
+    const scopeLines = [
+      include?.length
+        ? `- Use include globs: ${include.join(', ')}`
+        : '- Use include globs only if the user wants to narrow the scan.',
+      exclude?.length
+        ? `- Use exclude globs: ${exclude.join(', ')}`
+        : '- Exclude generated, vendor, or otherwise irrelevant paths when useful.',
+      focus
+        ? `- Prioritize TODOs related to: ${focus}`
+        : '- Ask whether the user wants a specific area, feature, or folder prioritized.',
+    ].join('\n');
+
+    return {
+      messages: [
+        {
+          role: 'user',
+          content: {
+            type: 'text',
+            text:
+              'Help me find TODOs in my app using the code-todo MCP server.\n\n' +
+              'Workflow:\n' +
+              '- First, confirm the workspace with get_workspace. If none is configured, ask for or set it with set_workspace.\n' +
+              '- Run scan_todos to collect TODOs across the codebase.\n' +
+              `${scopeLines}\n` +
+              '- Summarize the results by count, key files, owners, and priorities.\n' +
+              '- Highlight the most important or risky TODOs first.\n' +
+              '- If a TODO needs deeper inspection, call explain_todo for surrounding code context.\n' +
+              '- If helpful, call group_todos_by_topic to cluster TODOs by file, priority, or ownership.\n' +
+              '- End by recommending the next TODOs to tackle and why.',
+          },
         },
       ],
     };
